@@ -10,13 +10,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,31 +77,56 @@ fun DiceWithButtonAndImage(modifier: Modifier = Modifier) {
         ) {
             Text(stringResource(R.string.roll))
         }
+        Spacer(
+            modifier = Modifier.height(120.dp)
+        )
+        RollReportCard(
+            imageResources = imageResources,
+            result = result
+        )
     }
 }
 
 @Composable
-fun RollReportCard(imageResources: IntArray, result: Int, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-    ) {
+fun RollReportCard(imageResources: IntArray, result: Int) {
+    val counts = remember(imageResources.size) {
+        mutableStateMapOf<Int, Int>().apply {
+            // 初始化 map，默认值都是 0。
+            for (face in 1..imageResources.size) put(face, 0)
+        }
+    }
+    LaunchedEffect(result) {
+        if (result in 1..imageResources.size) {
+            counts[result] = (counts[result] ?: 0) + 1
+        }
+    }
 
+    Row {
+        imageResources.forEachIndexed { index, resId ->
+            val face = index + 1
+            RollReportCardItem(
+                imageResource = resId,
+                count = counts[face] ?: 0
+            )
+        }
     }
 }
 
 @Composable
-fun RollReportCardItem(imageResource: Int, count: Int, modifier: Modifier = Modifier) {
+fun RollReportCardItem(imageResource: Int, count: Int) {
     Column (
-        modifier = modifier
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Image(
             painter =  painterResource(imageResource),
-            contentDescription = count.toString()
+            contentDescription = count.toString(),
+            modifier = Modifier
+                .size(60.dp)
         )
         Text(
-            text = count.toString(),
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Normal
+            text = "x$count",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold
         )
     }
 }
